@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Invoice Desk · Dream.OS</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#172b2b;background:#f2f4ee;--ink:#172b2b;--sub:#485f5c;--line:#ced9d0;--teal:#005b4e;--card:#fff;--warm:#933c20}
+*{box-sizing:border-box}body{margin:0}main{max-width:1140px;margin:auto;padding:0 24px 36px}
+header{background:#142e2c;color:#fff;padding:42px max(24px,calc((100% - 1092px)/2));border-bottom:5px solid #66cfaa}
+.kicker{font-size:.76rem;text-transform:uppercase;letter-spacing:.17em;font-weight:800;color:#a1ead4}
+h1{margin:.15em 0 .14em;font-size:clamp(2.35rem,6vw,4.4rem);line-height:1.05;letter-spacing:-.06em}
+header p{color:#d3e8df;max-width:560px;margin:.75rem 0 0;font-size:1.08rem}
+h2{font-size:1.45rem;line-height:1.25;margin:0;letter-spacing:-.025em} h2+p{margin:.35rem 0;color:var(--sub)}
+section{margin-top:22px} .panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:20px}
+.controls,.row,.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.controls{margin-top:14px}
+button,.file,input{font:inherit}button,.file{border:1px solid #92aaa0;border-radius:8px;background:white;color:var(--ink);padding:.55rem .75rem;cursor:pointer;font-weight:690}
+button.primary,.file{color:white;background:var(--teal);border-color:var(--teal)}
+button:focus-visible,.file:focus-within,input:focus-visible,summary:focus-visible{outline:3px solid #876407;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}
+.file input{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+label.date{font-size:.875rem;color:var(--sub)}.date input{max-width:100%;padding:.48rem;border:1px solid #92aaa0;border-radius:8px;color:var(--ink);background:white}
+#source,#status{font-size:.9rem;color:var(--sub);margin:.75rem 0 0;overflow-wrap:anywhere}
+#error{background:#fff1eb;color:#842a15;border-left:4px solid #aa4f2d;padding:.5rem .8rem;overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{padding:14px 18px}.metric .label{color:var(--sub);font-size:.85rem}.metric strong{display:block;font-size:1.6rem}
+.row{justify-content:space-between;align-items:flex-start}.filters{margin:15px 0 12px}
+.filters [aria-pressed=true]{color:var(--teal);border-color:var(--teal);background:#e5f5ef}
+.table{overflow:auto;border:1px solid var(--line);border-radius:9px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.92rem}
+td,th{padding:.7rem .65rem;text-align:left;vertical-align:top;border-bottom:1px solid #dee6dd;overflow-wrap:anywhere}
+th{background:#eef3ee;color:var(--sub);font-size:.8rem} th:nth-child(1){width:15%}th:nth-child(2){width:23%}th:nth-child(3){width:15%}th:nth-child(4){width:15%}
+tbody tr:last-child td{border-bottom:none}
+.pill{display:inline-block;padding:.16rem .42rem;border-radius:5px;font-size:.76rem;font-weight:800;display:inline-block}
+.pill.ready{background:#e5f5ef;color:#005748}.pill.review{background:#fff0df;color:#833718}.pill.excluded{background:#edf0f3;color:#415260}
+small,footer,details{color:var(--sub)}footer{font-size:.88rem;margin-top:18px}details{font-size:.92rem;margin-top:13px}summary{cursor:pointer;font-weight:700}.mono{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+@media(max-width:660px){main{padding-inline:12px}header{padding:26px 17px}.panel{padding:14px}.metrics{grid-template-columns:1fr 1fr}table{min-width:520px}}
+</style>
+</head>
+<body>
+<header><div class="kicker">Dream.OS / Field service workflow demo</div><h1>Invoice Desk</h1><p>Turn a finished-job export into a billing prep queue. See what is ready for staff review, what is blocked, and why.</p></header>
+<main>
+<section class="panel" aria-labelledby="intake"><h2 id="intake">1. Load a job export</h2><p>Start with fictional jobs or use a CSV that matches the sample.</p>
+<div class="controls"><button id="sample" class="primary">Load fictional sample</button><label class="file">Open CSV <input id="file" type="file" accept=".csv,text/csv"></label><button id="template">Download sample CSV</button><label class="date">Review date <input id="asof" type="date" min="1900-01-01"></label></div>
+<p id="source"></p><p id="error" role="alert" hidden></p>
+<details><summary>CSV format and review rules</summary><p class="mono" id="columns"></p><p>Use YYYY-MM-DD for completion dates, a positive decimal for USD amounts, and yes or no for PO required. Job status: completed, in_progress, cancelled. Invoice status: not_sent, sent, paid. Duplicate IDs are held across the whole file, even if one copy was already invoiced.</p></details>
+</section>
+<section class="metrics" aria-label="Batch summary">
+<div class="metric panel"><span class="label">Ready for billing</span><strong id="ready">0</strong></div>
+<div class="metric panel"><span class="label">Needs review</span><strong id="review">0</strong></div>
+<div class="metric panel"><span class="label">Excluded</span><strong id="excluded">0</strong></div>
+<div class="metric panel"><span class="label">Ready value (USD)</span><strong id="total">$0.00</strong></div>
+</section>
+<section class="panel" aria-labelledby="queue">
+<div class="row"><div><h2 id="queue">2. Review the queue</h2><p>Check each reason before making changes in your billing system.</p></div><button id="export" disabled>Export this view as CSV</button></div>
+<div class="filters" aria-label="Filter jobs">
+<button data-state="all" aria-pressed="true">All jobs</button>
+<button data-state="ready" aria-pressed="false">Ready</button>
+<button data-state="review" aria-pressed="false">Needs review</button>
+<button data-state="excluded" aria-pressed="false">Excluded</button></div>
+<div class="table" role="region" aria-label="Job results; scroll horizontally on narrow screens" tabindex="0"><table><thead><tr><th scope="col">Job</th><th scope="col">Customer</th><th scope="col">Amount</th><th scope="col">Queue</th><th scope="col">Reason</th></tr></thead><tbody id="jobs"></tbody></table></div><div id="status" role="status"></div>
+</section>
+<footer>Runs in this browser. No network requests, accounts, uploads, or invoice sending. Closing the page clears the session. Fictional example; not affiliated with any employer.</footer>
+</main>
+<script>
+/* ENGINE */
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const labels={ready:'Ready',review:'Review',excluded:'Excluded'};
+let rows=[],view=[],filter='all',input='',generation=0;
+function render(){
+ const s=InvoiceDesk.stats(rows);
+ for(const k of ['ready','review','excluded']) $(k).textContent=s[k];
+ $('total').textContent=fmt.format(s.readyCents/100);
+ view=filter==='all'?rows:rows.filter(r=>r.state===filter);
+ const frag=document.createDocumentFragment();
+ for(const row of view){
+   const tr=document.createElement('tr');
+   for(const [i,v] of [row.job_id||'Missing ID',row.customer||'Not provided',row.amount===null?'—':fmt.format(row.amount/100),labels[row.state],row.reasons.join(' · ')].entries()){
+     const td=tr.insertCell();
+     if(i===3){const span=document.createElement('span');span.className='pill '+row.state;span.textContent=v;td.append(span);}
+     else td.textContent=v;
+   }
+   frag.append(tr);
+ }
+ if(!view.length){const tr=document.createElement('tr');const td=tr.insertCell();td.colSpan=5;td.textContent=rows.length?'No jobs in this view.':'No job records loaded.';frag.append(tr);}
+ $('jobs').replaceChildren(frag);$('export').disabled=!view.length;
+ $('status').textContent='Showing '+view.length+' of '+rows.length+' job records.';
+}
+function run(){
+ rows=[];$('error').hidden=true;
+ try{if(input)rows=InvoiceDesk.analyze(input,$('asof').value);}
+ catch(e){fail(e.message);}
+ render();
+}
+function fail(message){$('error').textContent=message;$('error').hidden=false;}
+function select(next){
+ filter=next;
+ document.querySelectorAll('[data-state]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.state===filter)));
+ render();
+}
+function download(content,name){
+ const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function sample(){
+ generation++;input=InvoiceDesk.sample;$('source').textContent='Fictional sample · 9 records';$('asof').value='2026-12-03';select('all');run();
+}
+$('columns').textContent=InvoiceDesk.fields.join(', ');
+$('sample').onclick=sample;
+$('template').onclick=()=>download(InvoiceDesk.sample,'invoice-desk-sample.csv');
+$('export').onclick=()=>download(InvoiceDesk.exportCSV(view),'invoice-desk-'+filter+'.csv');
+$('asof').onchange=run;
+document.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>select(b.dataset.state));
+$('file').onchange=async event=>{
+ const file=event.target.files[0];event.target.value='';if(!file)return;
+ const token=++generation;input='';rows=[];render();$('error').hidden=true;
+ $('source').textContent='Local file: '+file.name;
+ $('asof').value=new Date().toISOString().slice(0,10);
+ if(file.size>2000000){fail('CSV exceeds the 2 MB limit.');return;}
+ try{const content=await file.text();if(token!==generation)return;if(!content.trim()){fail('The CSV is empty.');return;}input=content;select('all');run();}
+ catch{if(token===generation)fail('Could not read the selected file.');}
+};
+sample();
+</script>
+</body>
+</html>
