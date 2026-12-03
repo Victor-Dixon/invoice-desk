@@ -1,5 +1,7 @@
 # Invoice Desk
 
+**[Open the live demo](https://victor-dixon.github.io/invoice-desk/)** · Fictional jobs are loaded automatically.
+
 An independent Dream.OS portfolio demo for HVAC and other field-service back offices. Take a job export, find work that is ready for billing review, and hand office staff a list of records to fix. This is not a WorkHero product or integration.
 
 ## Try it in 60 seconds
