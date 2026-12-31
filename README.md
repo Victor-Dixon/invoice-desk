@@ -40,3 +40,11 @@ No npm install. Use Node.js 18 or newer. To change the UI or decision rules, edi
 - **Delivery evidence:** The acceptance cases and test file show what this version does. For a live pilot, agree on the export format and business rules with an office manager, run in parallel with their existing process, and measure discrepancies and review time before expanding.
 
 The UI smoke tests exercise the standalone page script against a test DOM, not a real browser. To run the full browser check locally after installing Playwright and its Chromium browser: `python3 browser-check.py`.
+
+## Definition of pushed to production
+
+- **Release target:** Fictional-data demonstration.
+- **Acceptance:** Build, browser invoice/CSV smoke, exact deployed artifact and rollback; real billing separately approved.
+- **Existing release route:** Existing site/demo publication path.
+- **Unresolved gate at 2026-12-31 audit:** Demo scope; deployment route unverified. This is a gap to verify, not a task assignment or grant.
+- **Evidence:** reviewed exact revision, required CI and approvals, immutable artifact or version, destination/audience, installed or published readback, real scoped consumer verification where applicable, and rollback or restore evidence. Record the receipt and next action on the existing [Dream.OS Command Desk](https://github.com/Victor-Dixon/DreamVault/issues/487). Source merge is not deployment; a readiness file or workflow is not runtime proof.
